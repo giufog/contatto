@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Contatto · Anteprima My Emby</title>
+<style>
+:root{color-scheme:light;--bg:#F3F5F2;--panel:#FFFFFF;--text:#111714;--muted:#4C5A51;--accent:#76B900;--on-accent:#111714;--line:#CFD8CC}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{width:min(720px,calc(100% - 28px));margin:auto;padding:22px 0 42px}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px}
+h1,h2,p{margin:0}h1{font-size:clamp(2rem,7vw,3rem);line-height:1.04;letter-spacing:-.05em}h2{font-size:1.08rem}
+header p,.meta,#status,.caption{color:var(--muted)}
+header p{margin-top:5px}
+button,select,textarea{font:inherit;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 11px}
+button{cursor:pointer;min-height:44px;font-weight:650}button:disabled,textarea:disabled{opacity:.55}
+button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+label{display:grid;gap:4px;font-size:.9rem}
+#questions{display:grid;gap:10px;margin-top:12px}
+.question{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px;min-width:0}
+.question h2{margin-bottom:4px;overflow-wrap:anywhere}
+.meta,.caption{font-size:.85rem}
+.body,.reply{white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0}
+.answer,.reply{border-left:3px solid var(--accent);padding:2px 0 2px 9px;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+form{display:grid;gap:8px;margin-top:10px}textarea{width:100%;background:var(--bg);min-height:74px}
+form button{justify-self:start}
+#status{min-height:1.5em;margin:10px 0;font-size:.9rem}
+.error{color:#9e342b}
+.shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.shortcuts button[aria-expanded=true]{background:var(--accent);border-color:var(--accent)}
+.shortcut-result{padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.shortcut-result h2,.shortcut-result p,.shortcut-result ul{margin:0 0 6px}
+.shortcut-result ul{padding-left:20px}
+.shortcut-result p:last-child,.shortcut-result ul:last-child{margin-bottom:0}
+.shortcut-result progress{display:block;width:100%;height:13px;margin:8px 0;accent-color:var(--accent)}
+[hidden]{display:none!important}
+</style>
+<meta name="robots" content="noindex,nofollow,noarchive"></head>
+<body>
+<main>
+ <header><div><h1>Contatto</h1><p>Domande dai progetti Codex</p></div><button id="refresh" type="button" hidden>↻ Aggiorna</button></header>
+ <p class="caption">Anteprima interattiva · Dati di esempio</p>
+ <nav class="shortcuts" aria-label="Scorciatoie">
+  <button type="button" data-command="limits" aria-controls="shortcut-result" aria-expanded="false">Limiti Codex</button>
+  <button type="button" data-command="unread" aria-controls="shortcut-result" aria-expanded="false">Chat non lette</button>
+  <button type="button" data-command="help" aria-controls="shortcut-result" aria-expanded="false">Aiuto</button>
+ </nav>
+ <section class="shortcut-result" id="shortcut-result" aria-live="polite" hidden></section>
+ <p id="status" role="status" hidden></p>
+ <div id="filters" class="filters" hidden>
+  <label>Progetto<select id="project"><option value="">Tutti</option></select></label>
+  <label>Stato<select id="state"><option value="pending">In attesa</option><option value="all">Tutte</option></select></label>
+ </div>
+ <section id="questions" aria-label="Domande"></section>
+</main>
+<script>
+const byId=id=>document.getElementById(id);
+let questions=[];
+let busy=false;
+const open=new Set();
+const drafts=new Map();
+const labels={pending:'In attesa',answered:'Salvata, in coda',forwarding:'Consegna in verifica',forwarded:'Consegnata a Codex · simulazione',expired:'Scaduta'};
+
+function node(tag,text,className){
+  const el=document.createElement(tag);
+  if(text)el.textContent=text;
+  if(className)el.className=className;
+  return el;
+}
+
+function status(text,error=false){
+  byId('status').textContent=text;
+  byId('status').hidden=!text;
+  byId('status').classList.toggle('error',error);
+}
+
+const examples=[
+  {id:'1',project:'Contatto',chat_title:'Telegram',status:'pending',
+   text:'Quale versione della grafica vuoi usare per Contatto?',choices:['Palette My Emby','Grafica attuale']},
+  {id:'2',project:'Progetto di esempio',chat_title:'Rapporto finale',status:'pending',
+   text:'Come preferisci ricevere il report?',choices:['Sintesi','Dettagli','PDF']},
+];
+const shortcuts={
+  limits:'<h2>Quota settimanale residua</h2><p><strong>68%</strong> rimanente</p><progress value="68" max="100" aria-label="Quota settimanale residua"></progress><p>Ripristino lunedì alle 18:00 · 2 ripristini disponibili</p>',
+  unread:'<h2>Chat non lette</h2><ul><li>Contatto · Telegram</li><li>Progetto di esempio · Rapporto finale</li></ul>',
+  help:'<h2>Guida comandi</h2><ul><li><strong>Limiti Codex</strong> mostra la quota settimanale residua e i ripristini.</li><li><strong>Chat non lette</strong> mostra le chat recenti da leggere.</li><li><strong>Domande</strong> filtra per progetto e rispondi con una scelta o con testo libero.</li></ul>',
+};
+
+function showShortcut(button){
+  const wasOpen=button.getAttribute('aria-expanded')==='true';
+  document.querySelectorAll('[data-command]').forEach(item=>item.setAttribute('aria-expanded','false'));
+  const panel=byId('shortcut-result');
+  panel.hidden=wasOpen;
+  if(!wasOpen){
+    button.setAttribute('aria-expanded','true');
+    panel.innerHTML=shortcuts[button.dataset.command];
+  }
+}
+
+async function request(path,data){
+  if(path==='/api/questions')return {questions:examples};
+  const question=examples.find(item=>'/api/questions/'+item.id+'/answer'===path);
+  if(!question||question.status!=='pending')throw new Error('Questa domanda ha già una risposta.');
+  question.answer=data.answer??question.choices[data.choice];
+  question.status='forwarded';
+  return {message:'Risposta registrata nell’anteprima.'};
+}
+
+function render(){
+  const project=byId('project').value;
+  const state=byId('state').value;
+  const list=byId('questions');list.replaceChildren();
+  const visible=questions.filter(q=>(!project||q.project===project)&&(state==='all'||q.status==='pending'||open.has(q.id)));
+  if(!visible.length){list.append(node('p','Nessuna domanda in questa vista.','caption'));return;}
+  for(const q of visible){
+    const card=node('article','','question');
+    card.append(node('h2',q.project+' · '+q.chat_title),node('p',labels[q.status]||q.status,'meta'),node('p',q.text,'body'));
+    if(q.answer)card.append(node('p','Tu: '+q.answer,'answer'));
+    if(q.reply)card.append(node('p',q.reply,'reply'));
+    if(q.status==='pending'){
+      const buttons=node('div','','row');
+      q.choices.forEach((choice,index)=>{
+        const button=node('button',choice);
+        button.type='button';
+        button.disabled=busy;
+        button.addEventListener('click',()=>send(q.id,{choice:index}));
+        buttons.append(button);
+      });
+      card.append(buttons);
+      const form=node('form');
+      const label=node('label','Risposta libera');
+      const field=node('textarea');
+      field.maxLength=4000;
+      field.required=true;
+      field.value=drafts.get(q.id)||'';
+      field.disabled=busy;
+      field.addEventListener('input',()=>drafts.set(q.id,field.value));
+      label.append(field);
+      const submit=node('button','Invia risposta','primary');
+      submit.disabled=busy;
+      form.append(label,submit);
+      form.addEventListener('submit',event=>{
+        event.preventDefault();
+        const answer=field.value.trim();
+        if(answer)send(q.id,{answer});
+      });
+      card.append(form);
+    }
+    list.append(card);
+  }
+}
+
+async function load(message=''){
+  try{
+    const {questions:data}=await request('/api/questions');
+    questions=data;
+    const select=byId('project');
+    const current=select.value;
+    const projects=[...new Set(questions.map(q=>q.project))].sort((a,b)=>a.localeCompare(b,'it'));
+    select.replaceChildren(new Option('Tutti',''),...projects.map(project=>new Option(project,project)));
+    if(projects.includes(current))select.value=current;
+    byId('filters').hidden=false;
+    render();
+    status(message||'');
+  }catch(error){status(error.message||'Il collegamento a Contatto non risponde.',true);}
+}
+
+async function send(id,payload){
+  if(busy)return;
+  busy=true;
+  render();
+  try{
+    const result=await request('/api/questions/'+id+'/answer',payload);
+    open.add(id);
+    drafts.delete(id);
+    await load(result.message);
+  }catch(error){status(error.message||'Risposta non confermata. Aggiorna per verificarne lo stato.',true);}
+  finally{
+    busy=false;
+    render();
+  }
+}
+
+byId('refresh').hidden=false;
+byId('refresh').addEventListener('click',()=>{if(!busy)load();});
+byId('project').addEventListener('change',render);
+byId('state').addEventListener('change',render);
+document.querySelectorAll('[data-command]').forEach(button=>button.addEventListener('click',()=>showShortcut(button)));
+load();
+</script>
+</body>
+</html>
