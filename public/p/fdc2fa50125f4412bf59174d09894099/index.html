@@ -1,0 +1,362 @@
+<meta name="robots" content="noindex,nofollow,noarchive"><!doctype html>
+<html lang="it">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Contatto · Demo Mini App Telegram</title>
+<style>
+:root{color-scheme:dark;--bg:#101819;--panel:#192526;--inset:#101e21;--ink:#eff8f2;--muted:#aec4bf;--line:#3a5250;--accent:#c6f365;--on:#172212;--blue:#a5d9ff}
+:root[data-theme=light]{color-scheme:light;--bg:#edf3ee;--panel:#fff;--inset:#f2f7f3;--ink:#192a25;--muted:#435a51;--line:#b6c8bf;--accent:#2f5b25;--on:#fff;--blue:#145984}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.53 system-ui,sans-serif}
+main{width:min(1040px,calc(100% - 36px));margin:auto;padding:28px 0 42px}
+header{display:grid;grid-template-columns:1fr auto;align-items:start;gap:12px;padding:8px 0 24px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(2.4rem,7vw,4.7rem);line-height:1;letter-spacing:-.07em;margin:10px 0}
+h2{font-size:1.55rem;letter-spacing:-.035em;margin-bottom:8px}
+h3{font-size:1.04rem}
+small,p,.muted{color:var(--muted)}
+.brand{color:var(--accent);font-weight:750}
+.brand span{margin-left:8px;color:var(--muted);font-size:.84rem;font-weight:600}
+nav{display:flex;flex-wrap:wrap;gap:7px;padding:11px 0;border-block:1px solid var(--line);margin-bottom:20px}
+button,select,input,textarea,.action{font:inherit}
+button,.action,select,input,textarea{border:1px solid var(--line);border-radius:8px;background:var(--inset);color:var(--ink);padding:8px 11px}
+button,.action{cursor:pointer;font-size:.88rem;font-weight:660;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:40px}
+button:hover,.action:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.primary,[aria-pressed=true],[aria-current=page]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:14px}
+.card,details{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:15px;min-width:0}
+.card p,.card small{margin:4px 0 9px}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+label{display:grid;gap:4px;font-size:.9rem}
+label select,label input,label textarea{width:100%}
+.fields{display:grid;gap:9px;margin:12px 0}
+.log,.chat{display:grid;gap:7px;margin:10px 0;padding:0;list-style:none}
+.log li,.chat li{background:var(--inset);border:1px solid var(--line);border-radius:9px;padding:9px 10px;overflow-wrap:anywhere}
+.chat li[data-role=you]{border-color:var(--accent);justify-self:end;max-width:90%}
+.chat li strong{display:block;color:var(--blue);font-size:.8rem;margin-bottom:3px}
+.log,.chat{max-height:300px;overflow:auto}
+.status{color:var(--accent);min-height:1.5em;margin-top:8px}
+a{color:var(--blue);text-underline-offset:.2em}
+details{margin-top:16px}
+summary{cursor:pointer;font-weight:720}
+details ul{padding-left:19px;color:var(--muted);font-size:.9rem}
+details li{margin:5px 0}
+dialog{max-width:min(760px,calc(100vw - 28px));width:100%;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);padding:16px}
+dialog::backdrop{background:#0009}
+iframe{display:block;width:100%;height:min(62vh,600px);border:1px solid var(--line);margin:10px 0;border-radius:8px;background:white}
+footer{margin-top:20px;padding-top:12px;border-top:1px solid var(--line)}
+.demo-note{margin-top:16px;padding:9px 11px;border-left:3px solid var(--accent);background:var(--inset)}
+img.sample{max-width:100%;max-height:220px;object-fit:contain}
+[hidden]{display:none!important}
+@media(max-width:620px){main{width:calc(100% - 24px);padding-top:12px}.grid,.controls{grid-template-columns:1fr}header{gap:7px}.card{padding:12px}nav button{flex:1}.row>.action,.row>button{flex:1}}
+</style>
+<main>
+<header>
+ <div><div class="brand">CodexGiu <span>Demo interattiva</span></div><h1>Contatto</h1><p>Prova come funzionerebbe un pannello privato dentro Telegram.</p></div>
+ <button type="button" id="theme" aria-pressed="false">☀ Tema chiaro</button>
+</header>
+<nav aria-label="Schermate della Mini App">
+ <button type="button" data-view="dialogo" aria-current="page">Dialogo</button>
+ <button type="button" data-view="domande">Domande <span id="pending-count"></span></button>
+ <button type="button" data-view="documenti">Documenti</button>
+ <button type="button" data-view="richieste">Richieste</button>
+ <button type="button" data-view="strumenti">Strumenti</button>
+</nav>
+<section id="dialogo">
+ <h2>Dialoga con un progetto</h2>
+ <p>Scegli il progetto e la chat. Ogni conversazione di esempio conserva i propri messaggi finché la pagina rimane aperta.</p>
+ <div class="grid">
+  <article class="card">
+   <h3>Destinazione</h3>
+   <div class="controls"><label>Progetto<select id="project"></select></label><label>Chat<select id="thread"></select></label></div>
+   <p id="route"></p>
+   <p>La versione reale consegnerebbe il messaggio alla sola chat selezionata e mostrerebbe l’esito di Contatto.</p>
+  </article>
+  <article class="card">
+   <h3 id="chat-title">Conversazione</h3>
+   <ul id="chat-log" class="chat" aria-live="polite"></ul>
+   <form id="chat-form" class="fields">
+    <label>Messaggio<textarea id="chat-text" rows="2" maxlength="400" required placeholder="Chiedi un aggiornamento…"></textarea></label>
+    <div class="row"><button class="primary" type="submit">Invia nella demo</button></div>
+   </form>
+   <p id="chat-status" class="status" role="status"></p>
+  </article>
+ </div>
+</section>
+<section id="domande" hidden>
+ <h2>Rispondi a una domanda</h2>
+ <div class="controls"><label>Cerca<input type="search" id="search" placeholder="Titolo o progetto"></label><label>Stato<select id="state"><option value="all">Tutte</option><option value="open">In attesa</option><option value="answered">Risposte</option></select></label></div>
+ <div id="question-list" class="grid"></div>
+ <p id="question-status" class="status" role="status"></p>
+</section>
+<section id="documenti" hidden>
+ <h2>Apri e condividi documenti</h2>
+ <div class="grid">
+  <article class="card"><h3>Riepilogo dei progetti</h3><p>PDF originale con dati di esempio.</p>
+   <div class="row"><button type="button" class="primary" id="open-pdf">Apri anteprima PDF</button><a class="action" href="05f8afca8a61ab5f1cfc.pdf" target="_blank" rel="noopener">Apri PDF in una scheda</a><a class="action" href="05f8afca8a61ab5f1cfc.pdf" download>Scarica PDF</a></div>
+  </article>
+  <article class="card"><h3>Collegamenti</h3><p>Un’anteprima locale e una pagina pubblica di documentazione.</p>
+   <div class="row"><a class="action" href="a288b84cc0857761093b.html" target="_blank" rel="noopener">Confronto Contatto e Shelly</a><a class="action" href="https://core.telegram.org/bots/webapps" target="_blank" rel="noopener">Documentazione Telegram ↗</a></div>
+  </article>
+  <article class="card"><h3>Allegato locale</h3><p>Seleziona un’immagine per vedere come apparirebbe un allegato.</p>
+   <label>Immagine di esempio<input type="file" id="attachment" accept="image/*"></label>
+   <img id="image" class="sample" alt="Anteprima del file selezionato" hidden>
+   <p id="attachment-status" class="status" role="status"></p>
+  </article>
+  <article class="card"><h3>Condividi un riepilogo</h3><p>Prepara il testo e copialo negli appunti.</p>
+   <label>Testo da condividere<textarea id="share-text" rows="2" readonly>Contatto demo: riepilogo completo e domande in attesa.</textarea></label>
+   <button id="copy" type="button">Copia riepilogo</button><p class="status" id="copy-status" role="status"></p>
+  </article>
+ </div>
+</section>
+<section id="richieste" hidden>
+ <h2>Fai una richiesta</h2>
+ <p>Prova ad aggiungere una richiesta al registro della demo e vedere il risultato.</p>
+ <div class="grid">
+  <article class="card">
+   <h3>Nuova richiesta</h3>
+   <form class="fields" id="request-form">
+    <label>Progetto<select id="request-project"></select></label>
+    <label>Azione<select id="request-kind"><option>Riepilogo attività</option><option>Quota e ripristini</option><option>Chat non lette</option><option>Domande in attesa</option></select></label>
+    <label>Nota facoltativa<input id="request-note" maxlength="100" placeholder="Per esempio: ultime due attività"></label>
+    <button class="primary" type="submit">Crea richiesta di prova</button>
+   </form>
+  </article>
+  <article class="card">
+   <h3>Registro richieste</h3><p id="request-status" class="status" role="status"></p>
+   <ul id="request-log" class="log"></ul>
+  </article>
+ </div>
+</section>
+<section id="strumenti" hidden>
+ <h2>Interazioni della Mini App</h2>
+ <div class="grid">
+  <article class="card"><h3>Comandi della schermata</h3><p>Prova conferma e modalità a schermo intero del browser.</p>
+   <div class="row"><button id="confirm-demo" type="button">Mostra conferma</button><button id="fullscreen" type="button">Schermo intero</button></div>
+   <p id="tool-status" class="status" role="status"></p>
+  </article>
+  <article class="card"><h3>Preferenze e schermata iniziale</h3><p>Il tema della demo rimane su questo browser. Puoi riportare le schermate ai dati iniziali.</p>
+   <button id="reset" type="button">Ripristina demo</button>
+  </article>
+  <article class="card"><h3>Funzioni native Telegram</h3><p>Prova le schermate simulate. La disponibilità reale dipende dal dispositivo e dalla versione di Telegram.</p>
+   <div class="row">
+    <button type="button" data-native="qr">Lettore QR</button><button type="button" data-native="location">Posizione</button>
+    <button type="button" data-native="share">Condivisione</button><button type="button" data-native="permissions">Permessi bot</button>
+    <button type="button" data-native="home">Icona Home</button><button type="button" data-native="biometric">Biometria</button>
+   </div>
+  </article>
+  <article class="card"><h3>Funzioni per una versione reale</h3><p>Barra principale e secondaria di Telegram, indietro, vibrazione, tema di sistema, avvisi nativi, salvataggio per utente, condivisione in chat o nelle storie, allegati, fatture e pagamenti.</p><a href="https://core.telegram.org/bots/webapps#initializing-mini-apps" target="_blank" rel="noopener">API ufficiali delle Mini App ↗</a></article>
+ </div>
+</section>
+<details>
+ <summary>Privacy e collegamento a Codex</summary>
+ <ul>
+  <li>La demo usa dati inventati e simula tutte le risposte Codex. L’allegato selezionato viene mostrato solo su questa pagina. I messaggi di prova restano nella scheda aperta.</li>
+  <li>Per usare chat e dati reali, il server deve verificare la firma dei dati di accesso forniti da Telegram e accettare soltanto l’account autorizzato di Giuseppe. Questa verifica deve valere anche per PDF, download e richieste dati.</li>
+  <li>Contatto gestisce già il ritorno alla chat che ha posto una domanda. Iniziare un dialogo libero richiede un selettore autorizzato e il collegamento al destinatario esatto. Codex e il PC servono per eseguire le richieste locali.</li>
+  <li>La conversazione col bot è privata. Una Mini App operativa può richiedere l’accesso anche se il suo indirizzo è raggiungibile. Le anteprime GitHub Pages già utilizzate da Contatto sono pubbliche.</li>
+ </ul>
+</details>
+<footer><small><a href="a288b84cc0857761093b.html">← Confronto delle interfacce Telegram</a> · <a href="https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app" target="_blank" rel="noopener">Accesso e verifica Telegram ↗</a></small></footer>
+</main>
+<dialog id="pdf-dialog">
+ <h2>Anteprima del PDF</h2>
+ <iframe id="pdf-frame" title="Riepilogo progetti in PDF"></iframe>
+ <div class="row"><a class="action" id="pdf-link" href="05f8afca8a61ab5f1cfc.pdf" target="_blank" rel="noopener">Apri PDF in una scheda</a><form method="dialog"><button>Chiudi</button></form></div>
+</dialog>
+<dialog id="demo-dialog">
+ <h2 id="modal-title"></h2><p id="modal-copy"></p>
+ <form method="dialog" class="row" style="margin-top:12px"><button value="cancel">Annulla</button><button id="modal-action" class="primary" value="accept">Conferma</button></form>
+</dialog>
+<script>
+const byId = id => document.getElementById(id);
+const projects = {
+  Contatto: ['Telegram', 'Supporto demo'],
+  'Progetto Alfa': ['Pianificazione', 'Verifiche'],
+  'Progetto Beta': ['Report', 'Discussione']
+};
+const inbox = [
+  {project:'Contatto',chat:'Telegram',text:'Come vuoi ricevere il riepilogo?',choices:['PDF','Messaggio','Entrambi'],answer:''},
+  {project:'Progetto Alfa',chat:'Pianificazione',text:'Quale attività mettiamo per prima?',choices:['Verifiche','Documentazione'],answer:''},
+  {project:'Progetto Beta',chat:'Report',text:'Quale periodo vuoi nel prossimo report?',choices:[],answer:''}
+];
+const conversations = new Map();
+const requestResponses = {
+  'Riepilogo attività':'Due attività completate e una da verificare.',
+  'Quota e ripristini':'Quota settimanale di esempio: 72%. Un ripristino disponibile.',
+  'Chat non lette':'Due chat recenti di esempio da leggere.',
+  'Domande in attesa':() => 'Domande ancora aperte nella demo: ' + inbox.filter(item => !item.answer).length + '.'
+};
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function options(select, values) {
+  select.replaceChildren(...values.map(value => element('option', value)));
+}
+function showView(name) {
+  document.querySelectorAll('main>section').forEach(section => { section.hidden = section.id !== name; });
+  document.querySelectorAll('[data-view]').forEach(button => {
+    if (button.dataset.view === name) button.setAttribute('aria-current','page');
+    else button.removeAttribute('aria-current');
+  });
+}
+document.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => showView(button.dataset.view)));
+function conversation() {
+  const key = byId('project').value + ' / ' + byId('thread').value;
+  if (!conversations.has(key)) conversations.set(key, [{role:'demo',label:'Progetto demo',text:'Puoi scrivere un messaggio di prova a questa chat.'}]);
+  return {key,messages:conversations.get(key)};
+}
+function renderChat() {
+  const {key,messages} = conversation();
+  byId('route').textContent = key;
+  byId('chat-title').textContent = key;
+  byId('chat-log').replaceChildren(...messages.map(message => {
+    const row = element('li');
+    row.dataset.role = message.role;
+    row.append(element('strong',message.label),element('span',message.text));
+    return row;
+  }));
+  byId('chat-log').scrollTop = byId('chat-log').scrollHeight;
+}
+function setProject() {
+  options(byId('thread'),projects[byId('project').value]);
+  byId('chat-status').textContent='';
+  renderChat();
+}
+options(byId('project'),Object.keys(projects));
+options(byId('request-project'),Object.keys(projects));
+byId('project').addEventListener('change',setProject);
+byId('thread').addEventListener('change',() => { byId('chat-status').textContent='';renderChat(); });
+byId('chat-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const field = byId('chat-text');
+  const message = field.value.trim();
+  if (!message) return;
+  const {key,messages} = conversation();
+  messages.push({role:'you',label:'Tu',text:message},{role:'demo',label:'Risposta simulata',text:'Ho ricevuto il messaggio nella chat «' + byId('thread').value + '».'});
+  field.value='';
+  renderChat();
+  byId('chat-status').textContent='Consegna simulata a ' + key + '.';
+});
+function answer(item, text) {
+  if (item.answer || !text.trim()) return;
+  item.answer=text.trim();
+  renderQuestions();
+  byId('question-status').textContent='Risposta di prova salvata per ' + item.project + ' / ' + item.chat + '.';
+}
+function renderQuestions() {
+  const search=byId('search').value.trim().toLocaleLowerCase('it');
+  const state=byId('state').value;
+  byId('pending-count').textContent=inbox.filter(item => !item.answer).length;
+  const list=byId('question-list');list.replaceChildren();
+  for (const item of inbox) {
+    if (state==='open' && item.answer || state==='answered' && !item.answer || ![item.text,item.project,item.chat].join(' ').toLocaleLowerCase('it').includes(search)) continue;
+    const card=element('article','','card');
+    card.append(element('small',item.project+' / '+item.chat),element('h3',item.text));
+    if (item.answer) card.append(element('p','Hai risposto: '+item.answer,'status'));
+    else {
+      const buttons=element('div','','row');
+      for (const choice of item.choices) {
+        const button=element('button',choice);
+        button.type='button';
+        button.addEventListener('click',() => answer(item,choice));
+        buttons.append(button);
+      }
+      const form=element('form','','fields');
+      const label=element('label','Risposta libera');
+      const input=element('input');input.required=true;input.maxLength=200;input.placeholder='Scrivi la tua risposta';
+      label.append(input);
+      const submit=element('button','Invia risposta di prova','primary');
+      form.append(label,submit);
+      form.addEventListener('submit',event => {event.preventDefault();answer(item,input.value);});
+      card.append(buttons,form);
+    }
+    list.append(card);
+  }
+  if (!list.children.length) list.append(element('p','Nessuna domanda corrisponde al filtro.'));
+}
+byId('search').addEventListener('input',renderQuestions);
+byId('state').addEventListener('change',renderQuestions);
+byId('request-form').addEventListener('submit',event => {
+  event.preventDefault();
+  const project=byId('request-project').value;
+  const kind=byId('request-kind').value;
+  const reply=requestResponses[kind];
+  const row=element('li');
+  const note=byId('request-note').value.trim();
+  row.append(element('strong',kind+' · '+project));
+  if (note) row.append(element('p','Nota: '+note));
+  row.append(element('p',typeof reply==='function'?reply():reply));
+  byId('request-log').prepend(row);
+  byId('request-status').textContent='Richiesta simulata completata.';
+  byId('request-note').value='';
+});
+byId('open-pdf').addEventListener('click',() => {
+  byId('pdf-frame').src=byId('pdf-link').href;
+  byId('pdf-dialog').showModal();
+});
+let imageUrl='';
+byId('attachment').addEventListener('change',event => {
+  const file=event.target.files[0];
+  const image=byId('image');
+  if (imageUrl) URL.revokeObjectURL(imageUrl);
+  imageUrl=file && file.type.startsWith('image/') ? URL.createObjectURL(file) : '';
+  image.hidden=!imageUrl;
+  if (imageUrl) image.src=imageUrl;
+  byId('attachment-status').textContent=imageUrl?'Anteprima locale di '+file.name+'.':'Seleziona un file immagine.';
+});
+byId('copy').addEventListener('click',async () => {
+  const content=byId('share-text');
+  try { await navigator.clipboard.writeText(content.value);byId('copy-status').textContent='Testo copiato.'; }
+  catch { content.select();byId('copy-status').textContent='Testo selezionato. Usa Copia dal browser.'; }
+});
+function theme(light) {
+  document.documentElement.dataset.theme=light?'light':'dark';
+  byId('theme').textContent=light?'☾ Tema scuro':'☀ Tema chiaro';
+  byId('theme').setAttribute('aria-pressed',String(light));
+}
+try {theme(localStorage.getItem('contatto-demo-theme')==='light');} catch {theme(false);}
+byId('theme').addEventListener('click', () => {
+  const light=document.documentElement.dataset.theme!=='light';
+  theme(light);
+  try {localStorage.setItem('contatto-demo-theme',light?'light':'dark');} catch {}
+});
+function demoModal(title,description,button='Conferma') {
+  byId('modal-title').textContent=title;
+  byId('modal-copy').textContent=description;
+  byId('modal-action').textContent=button;
+  byId('demo-dialog').returnValue='';
+  byId('demo-dialog').showModal();
+}
+const nativeActions={
+  qr:['Lettore QR','Esempio di risultato: CONTATTO-DEMO. In Telegram il lettore chiede accesso alla fotocamera.'],
+  location:['Posizione','Raccolta della posizione solo dopo il tuo consenso. Qui verrebbe restituita una posizione di esempio.'],
+  share:['Condivisione','Telegram mostrerebbe la scelta della chat o della storia dove condividere un contenuto.'],
+  permissions:['Permessi bot','Telegram può chiedere se il bot può scriverti o ricevere il tuo numero.'],
+  home:['Icona Home','Su dispositivi compatibili Telegram può aggiungere una scorciatoia alla schermata iniziale.'],
+  biometric:['Biometria','Su dispositivi compatibili Telegram può chiedere un’autenticazione biometrica.']
+};
+document.querySelectorAll('[data-native]').forEach(button => button.addEventListener('click',()=>demoModal(...nativeActions[button.dataset.native],'Simula')));
+byId('confirm-demo').addEventListener('click',()=>demoModal('Conferma di prova','Vuoi confermare questa operazione di esempio?'));
+byId('demo-dialog').addEventListener('close',()=> {
+  const dialog=byId('demo-dialog');
+  if (dialog.returnValue==='accept' && byId('modal-title').textContent==='Ripristina demo') {
+    try { localStorage.removeItem('contatto-demo-theme'); } catch {}
+    location.reload();
+  } else byId('tool-status').textContent=dialog.returnValue==='accept'?'Azione simulata completata.':'Azione chiusa.';
+});
+byId('fullscreen').addEventListener('click',async () => {
+  try {if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen();}
+  catch {byId('tool-status').textContent='Questo browser non offre lo schermo intero per la demo.';}
+});
+byId('reset').addEventListener('click',()=>demoModal('Ripristina demo','Rimuove messaggi, risposte e preferenza del tema di questa prova.','Ripristina'));
+setProject();
+renderQuestions();
+</script>
+</html>
